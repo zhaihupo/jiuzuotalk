@@ -1,0 +1,42 @@
+{
+  "name": "jiuzuotalk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "build:worker": "tsc -p tsconfig.worker.json",
+    "start": "next start",
+    "lint": "eslint .",
+    "worker": "node --import tsx/esm scripts/worker.ts",
+    "worker:prod": "node dist-worker/scripts/worker.js",
+    "dev:all": "concurrently -n web,worker -c blue,green \"next dev\" \"node --import tsx/esm scripts/worker.ts\"",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:studio": "prisma studio",
+    "db:init": "node scripts/init-sqlite.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "fast-xml-parser": "^4.5.0",
+    "next": "^15.0.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "@types/react": "^19.0.1",
+    "@types/react-dom": "^19.0.1",
+    "@eslint/eslintrc": "^3.2.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.15.0",
+    "eslint-config-next": "^15.0.3",
+    "prisma": "^5.22.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.5"
+  }
+}

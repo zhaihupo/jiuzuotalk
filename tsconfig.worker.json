@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist-worker",
+    "rootDir": ".",
+    "noEmit": false,
+    "incremental": false,
+    "isolatedModules": false,
+    "plugins": []
+  },
+  "include": [
+    "scripts/worker.ts",
+    "src/lib/prisma.ts",
+    "src/lib/reminders.ts",
+    "src/lib/env.ts",
+    "src/lib/pushplus/client.ts"
+  ],
+  "exclude": ["node_modules", ".next", "dist-worker"]
+}

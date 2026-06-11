@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model WechatUser {
+  openid     String            @id
+  subscribed Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  settings   ReminderSettings?
+  pushLogs   PushLog[]
+}
+
+model ReminderSettings {
+  id              Int        @id @default(autoincrement())
+  openid          String     @unique
+  enabled         Boolean    @default(true)
+  intervalMinutes Int        @default(45)
+  startTime       String     @default("09:00")
+  endTime         String     @default("18:00")
+  pushplusToken   String?
+  nextReminderAt  DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  user            WechatUser @relation(fields: [openid], references: [openid], onDelete: Cascade)
+}
+
+model PushLog {
+  id           Int        @id @default(autoincrement())
+  openid       String
+  pushedAt     DateTime   @default(now())
+  success      Boolean
+  errorMessage String?
+  user         WechatUser @relation(fields: [openid], references: [openid], onDelete: Cascade)
+
+  @@index([openid, pushedAt])
+}
