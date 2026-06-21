@@ -24,6 +24,14 @@ type SaveState =
       message: string;
     };
 
+type SettingsDraft = {
+  enabled: boolean;
+  intervalMinutes: number;
+  startTime: string;
+  endTime: string;
+  pushplusToken: string;
+};
+
 export function SettingsForm({ token, initialSettings }: SettingsFormProps) {
   const [enabled, setEnabled] = useState(initialSettings.enabled);
   const [intervalMinutes, setIntervalMinutes] = useState(initialSettings.intervalMinutes);
@@ -53,49 +61,86 @@ export function SettingsForm({ token, initialSettings }: SettingsFormProps) {
     }).format(new Date(nextReminderAt));
   }, [enabled, nextReminderAt]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function getDraft(overrides: Partial<SettingsDraft> = {}): SettingsDraft {
+    return {
+      enabled,
+      intervalMinutes,
+      startTime,
+      endTime,
+      pushplusToken,
+      ...overrides
+    };
+  }
+
+  async function saveSettings(draft: SettingsDraft, successMessage = "已保存") {
+    const response = await fetch("/api/settings", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        token,
+        ...draft
+      })
+    });
+    const payload = (await response.json()) as {
+      error?: string;
+      settings?: SettingsViewModel;
+    };
+
+    if (!response.ok || payload.error || !payload.settings) {
+      throw new Error(payload.error ?? "保存失败");
+    }
+
+    setEnabled(payload.settings.enabled);
+    setIntervalMinutes(payload.settings.intervalMinutes);
+    setStartTime(payload.settings.startTime);
+    setEndTime(payload.settings.endTime);
+    setPushplusToken(payload.settings.pushplusToken);
+    setNextReminderAt(payload.settings.nextReminderAt);
+    setSaveState({ type: "success", message: successMessage });
+
+    return payload.settings;
+  }
+
+  async function persistDraft(draft: SettingsDraft, successMessage?: string) {
     setPending(true);
     setSaveState({ type: "idle", message: "" });
 
     try {
-      const response = await fetch("/api/settings", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json"
-        },
-        body: JSON.stringify({
-          token,
-          enabled,
-          intervalMinutes,
-          startTime,
-          endTime,
-          pushplusToken
-        })
-      });
-      const payload = (await response.json()) as {
-        error?: string;
-        settings?: SettingsViewModel;
-      };
-
-      if (!response.ok || payload.error || !payload.settings) {
-        throw new Error(payload.error ?? "保存失败");
-      }
-
-      setEnabled(payload.settings.enabled);
-      setIntervalMinutes(payload.settings.intervalMinutes);
-      setStartTime(payload.settings.startTime);
-      setEndTime(payload.settings.endTime);
-      setPushplusToken(payload.settings.pushplusToken);
-      setNextReminderAt(payload.settings.nextReminderAt);
-      setSaveState({ type: "success", message: "已保存" });
+      await saveSettings(draft, successMessage);
     } catch (error) {
       setSaveState({
         type: "error",
         message: error instanceof Error ? error.message : "保存失败"
       });
+      throw error;
     } finally {
       setPending(false);
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    try {
+      await persistDraft(getDraft(), "已保存");
+    } catch {
+      // Error state is rendered by persistDraft.
+    }
+  }
+
+  async function handleEnabledChange(nextEnabled: boolean) {
+    const previousEnabled = enabled;
+    setEnabled(nextEnabled);
+
+    try {
+      await persistDraft(
+        getDraft({ enabled: nextEnabled }),
+        nextEnabled ? "已开启提醒" : "已暂停提醒"
+      );
+    } catch {
+      setEnabled(previousEnabled);
     }
   }
 
@@ -115,8 +160,9 @@ export function SettingsForm({ token, initialSettings }: SettingsFormProps) {
         <input
           checked={enabled}
           className="sr-only"
+          disabled={pending}
           type="checkbox"
-          onChange={(event) => setEnabled(event.target.checked)}
+          onChange={(event) => void handleEnabledChange(event.target.checked)}
         />
         <span className="switch-track" aria-hidden="true">
           <span className="switch-thumb" />
